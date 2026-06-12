@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PULPVIEW · Monitoreo de Fiberline BEKP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0e13; --bg2:#0e1219; --panel:#121722; --panel2:#161c28; --panel3:#1b2330;
+  --line:#222b3a; --line2:#2c3849; --ink:#e6edf6; --ink2:#9fb0c5; --ink3:#67788f;
+  --ok:#2ecc71; --ok-d:#155d36; --warn:#f0b32a; --warn-d:#6b4d09; --fail:#ff4d4d; --fail-d:#6e1717;
+  --off:#5a6b80; --off-d:#2a3442; --accent:#16e0b0; --accent2:#0bb6e8; --amber:#ffb454;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'IBM Plex Sans',system-ui,sans-serif;
+  --cond:'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;
+  --r:8px; --sb:212px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 80% -10%, rgba(11,182,232,.05), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(22,224,176,.04), transparent 55%),
+    linear-gradient(rgba(255,255,255,.012) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.012) 1px, transparent 1px);
+  background-size:auto,auto,28px 28px,28px 28px;
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:#28323f;border-radius:6px;border:2px solid var(--bg2)}
+::-webkit-scrollbar-thumb:hover{background:#36424f}
+a{color:inherit;text-decoration:none}
+.mono{font-family:var(--mono)}
+.tnum{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ===== Layout ===== */
+#app{display:grid;grid-template-columns:var(--sb) 1fr;min-height:100vh}
+aside{
+  position:sticky;top:0;height:100vh;background:linear-gradient(180deg,var(--bg2),#0a0d12);
+  border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:30
+}
+.brand{padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.brand .logo{display:flex;align-items:center;gap:9px}
+.brand .mark{width:26px;height:26px;border-radius:6px;background:
+  conic-gradient(from 200deg,var(--accent),var(--accent2),var(--accent));
+  display:grid;place-items:center;box-shadow:0 0 16px rgba(22,224,176,.35)}
+.brand .mark::after{content:"";width:11px;height:11px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px var(--accent)}
+.brand h1{font-family:var(--cond);font-size:18px;letter-spacing:.5px;font-weight:700}
+.brand .sub{font-size:10px;color:var(--ink3);letter-spacing:1.4px;text-transform:uppercase;margin-top:1px}
+nav{padding:8px;overflow-y:auto;flex:1}
+.nav-sec{font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--ink3);padding:14px 10px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;color:var(--ink2);
+  cursor:pointer;font-weight:500;font-size:12.5px;position:relative;transition:.12s}
+.nav-item:hover{background:var(--panel);color:var(--ink)}
+.nav-item.active{background:linear-gradient(90deg,rgba(22,224,176,.14),rgba(22,224,176,.03));color:var(--ink)}
+.nav-item.active::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--accent)}
+.nav-item .ico{width:16px;text-align:center;opacity:.85;font-size:13px}
+.nav-item .cnt{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink3);
+  background:var(--panel2);padding:1px 6px;border-radius:10px}
+.nav-item .dot{margin-left:auto;width:7px;height:7px;border-radius:50%}
+.sb-foot{padding:10px 14px;border-top:1px solid var(--line);font-size:10.5px;color:var(--ink3)}
+.sb-foot .live{color:var(--accent)}
+
+main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(11,14,19,.82);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);padding:10px 22px;display:flex;align-items:center;gap:16px}
+.crumbs{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink3);flex-wrap:wrap}
+.crumbs a{color:var(--ink2)}.crumbs a:hover{color:var(--accent)}
+.crumbs .sep{opacity:.5}
+.crumbs .cur{color:var(--ink);font-weight:600}
+.search{margin-left:auto;position:relative}
+.search input{width:280px;background:var(--panel);border:1px solid var(--line2);color:var(--ink);
+  padding:7px 12px 7px 32px;border-radius:8px;font-family:var(--mono);font-size:12px;outline:none}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(22,224,176,.12)}
+.search .si{position:absolute;left:10px;top:7px;color:var(--ink3)}
+.search .kbd{position:absolute;right:8px;top:7px;font-family:var(--mono);font-size:10px;color:var(--ink3);
+  border:1px solid var(--line2);border-radius:4px;padding:0 5px;background:var(--bg2)}
+.sresults{position:absolute;top:38px;left:0;right:0;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:10px;box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden;z-index:40;max-height:60vh;overflow-y:auto}
+.sresults .r{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
+.sresults .r:hover,.sresults .r.sel{background:var(--panel3)}
+.sresults .r .id{font-family:var(--mono);font-size:12px}
+.sresults .r .meta{margin-left:auto;font-size:10.5px;color:var(--ink3)}
+.content{padding:22px;max-width:1500px;width:100%}
+
+/* ===== Status primitives ===== */
+.stat-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.s-ok{background:var(--ok);box-shadow:0 0 8px rgba(46,204,113,.55)}
+.s-warn{background:var(--warn);box-shadow:0 0 8px rgba(240,179,42,.5)}
+.s-fail{background:var(--fail);box-shadow:0 0 9px rgba(255,77,77,.6)}
+.s-off{background:transparent;border:2px solid var(--off);width:9px;height:9px}
+.glyph{font-family:var(--mono);font-weight:700;font-size:11px}
+.g-ok{color:var(--ok)} .g-warn{color:var(--warn)} .g-fail{color:var(--fail)} .g-off{color:var(--off)}
+.blink{animation:bk 1s steps(2,start) infinite}
+@keyframes bk{50%{opacity:.25}}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;
+  font-family:var(--mono);border:1px solid transparent}
+.pill.ok{color:var(--ok);background:rgba(46,204,113,.1);border-color:rgba(46,204,113,.25)}
+.pill.warn{color:var(--warn);background:rgba(240,179,42,.1);border-color:rgba(240,179,42,.28)}
+.pill.fail{color:var(--fail);background:rgba(255,77,77,.1);border-color:rgba(255,77,77,.3)}
+.pill.off{color:var(--off);background:rgba(90,107,128,.1);border-color:rgba(90,107,128,.3)}
+
+/* ===== Cards / panels ===== */
+.panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--r)}
+.phead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.phead h3{font-family:var(--cond);font-size:15px;letter-spacing:.4px}
+.phead .tag{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink3)}
+
+/* status strip */
+.statebar{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.scount{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--r);
+  padding:14px 16px;cursor:pointer;position:relative;overflow:hidden;transition:.14s}
+.scount:hover{border-color:var(--line2);transform:translateY(-1px)}
+.scount .edge{position:absolute;left:0;top:0;bottom:0;width:4px}
+.scount .n{font-family:var(--mono);font-size:30px;font-weight:700;line-height:1}
+.scount .l{font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:1px;margin-top:6px;display:flex;align-items:center;gap:7px}
+.scount.ok .edge{background:var(--ok)} .scount.ok .n{color:var(--ok)}
+.scount.warn .edge{background:var(--warn)} .scount.warn .n{color:var(--warn)}
+.scount.fail .edge{background:var(--fail)} .scount.fail .n{color:var(--fail)}
+.scount.off .edge{background:var(--off)} .scount.off .n{color:var(--off)}
+.verdict{display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:12px 18px;border-radius:var(--r);
+  border:1px solid var(--line);background:linear-gradient(90deg,var(--panel),transparent)}
+.verdict .big{font-family:var(--cond);font-size:22px;letter-spacing:.4px}
+.verdict .tx{font-size:12px;color:var(--ink2)}
+
+.grid-2{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;align-items:start}
+@media(max-width:1100px){.grid-2{grid-template-columns:1fr}}
+
+/* alert feed */
+.feed{max-height:430px;overflow-y:auto}
+.alert{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:11px 16px;
+  border-bottom:1px solid var(--line);cursor:pointer;transition:.1s}
+.alert:hover{background:var(--panel3)}
+.alert .aL{display:flex;flex-direction:column;align-items:center;gap:2px;width:46px}
+.alert .body .id{font-family:var(--mono);font-size:12.5px;font-weight:600}
+.alert .body .desc{font-size:11.5px;color:var(--ink2);margin-top:1px}
+.alert .body .zone{font-size:10.5px;color:var(--ink3);margin-top:2px}
+.alert .aR{text-align:right;white-space:nowrap}
+.alert .aR .val{font-family:var(--mono);font-size:14px;font-weight:600}
+.alert .aR .ago{font-size:10.5px;color:var(--ink3);margin-top:2px}
+.alert.ack{opacity:.6}
+.empty{padding:38px 20px;text-align:center;color:var(--ink3)}
+.empty .ico{font-size:30px;opacity:.4;margin-bottom:8px}
+
+/* process map */
+.flowwrap{overflow-x:auto;padding:4px 2px 10px}
+.flow{display:flex;gap:0;align-items:stretch;min-width:max-content}
+.zone{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:9px;
+  padding:11px 13px;min-width:128px;cursor:pointer;position:relative;transition:.14s}
+.zone:hover{border-color:var(--line2);transform:translateY(-2px)}
+.zone .ztop{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.zone .znum{font-family:var(--mono);font-size:9.5px;color:var(--ink3)}
+.zone .zname{font-family:var(--cond);font-size:13px;font-weight:700;line-height:1.1}
+.zone .zbar{height:5px;border-radius:3px;margin-bottom:9px;background:var(--off-d)}
+.zone .zcount{font-family:var(--mono);font-size:20px;font-weight:700}
+.zone .zsub{font-size:10px;color:var(--ink3)}
+.zone .zchips{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+.chip{font-family:var(--mono);font-size:10px;font-weight:600;padding:1px 6px;border-radius:10px;display:inline-flex;gap:3px;align-items:center}
+.chip.warn{color:var(--warn);background:rgba(240,179,42,.12)}
+.chip.fail{color:var(--fail);background:rgba(255,77,77,.12)}
+.chip.off{color:var(--off);background:rgba(90,107,128,.14)}
+.flowconn{display:flex;align-items:center;color:var(--line2);padding:0 2px;font-size:15px;align-self:center}
+
+/* family cards */
+.fam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.famcard{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--r);
+  padding:14px 16px;cursor:pointer;transition:.14s;position:relative;overflow:hidden}
+.famcard:hover{border-color:var(--line2);transform:translateY(-2px)}
+.famcard .ft{display:flex;align-items:flex-start;gap:10px}
+.famcard .fname{font-family:var(--cond);font-size:15px;font-weight:700}
+.famcard .fmeta{font-size:10.5px;color:var(--ink3);margin-top:1px}
+.famcard .fn{margin-left:auto;font-family:var(--mono);font-size:24px;font-weight:700}
+.famcard .frow{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:11px;color:var(--ink2)}
+.famcard .spark{margin-top:10px}
+
+/* KPI strip */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.kpi{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--r);padding:13px 15px}
+.kpi .kl{font-size:10.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.8px}
+.kpi .kv{font-family:var(--mono);font-size:23px;font-weight:700;margin-top:5px;display:flex;align-items:baseline;gap:5px}
+.kpi .ku{font-size:11px;color:var(--ink3);font-weight:400}
+.kpi .kf{font-size:10.5px;color:var(--ink3);margin-top:2px}
+
+/* section header */
+.sec-h{display:flex;align-items:center;gap:10px;margin:24px 0 12px}
+.sec-h h2{font-family:var(--cond);font-size:17px;letter-spacing:.4px}
+.sec-h .ln{flex:1;height:1px;background:var(--line)}
+.sec-h .more{font-size:11.5px;color:var(--ink3);cursor:pointer}
+.sec-h .more:hover{color:var(--accent)}
+
+/* toolbar / filters */
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.fbtn{background:var(--panel2);border:1px solid var(--line2);color:var(--ink2);padding:5px 11px;border-radius:7px;
+  cursor:pointer;font-size:11.5px;font-weight:500;font-family:var(--sans)}
+.fbtn:hover{color:var(--ink);border-color:#3a4658}
+.fbtn.on{background:rgba(22,224,176,.12);border-color:var(--accent);color:var(--ink)}
+.fbtn .d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
+
+/* model heatmap table */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
+table.cmp{border-collapse:collapse;width:100%;font-size:12px;min-width:760px}
+table.cmp th{background:var(--panel2);text-align:left;padding:9px 12px;font-family:var(--cond);font-weight:700;
+  font-size:11.5px;color:var(--ink2);border-bottom:1px solid var(--line2);white-space:nowrap;position:sticky;top:0}
+table.cmp th .u{display:block;font-family:var(--mono);font-size:9.5px;color:var(--ink3);font-weight:400}
+table.cmp td{padding:0;border-bottom:1px solid var(--line);text-align:center}
+table.cmp td.idc{text-align:left;padding:8px 12px;font-family:var(--mono);font-weight:600;cursor:pointer;white-space:nowrap}
+table.cmp td.idc:hover{color:var(--accent)}
+table.cmp tr:hover td{background:rgba(255,255,255,.018)}
+table.cmp .cell{padding:8px 10px;font-family:var(--mono);font-variant-numeric:tabular-nums;position:relative;min-width:74px}
+table.cmp .cell .bar{position:absolute;left:0;right:0;bottom:0;height:2px;opacity:.7}
+table.cmp tr.median td{background:var(--panel3);font-style:italic;color:var(--ink2)}
+table.cmp tr.median td.idc{font-style:normal;color:var(--ink3);cursor:default}
+.heat-ok{color:var(--ink)} .heat-warn{color:var(--warn);background:rgba(240,179,42,.07)!important}
+.heat-fail{color:var(--fail);background:rgba(255,77,77,.09)!important;font-weight:700}
+.heat-off{color:var(--off)}
+
+/* device cards grid (family view) */
+.dev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:12px}
+.devcard{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--r);
+  padding:12px 13px;cursor:pointer;transition:.13s;position:relative}
+.devcard:hover{border-color:var(--line2);transform:translateY(-2px)}
+.devcard .edge{position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px}
+.devcard .dh{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+.devcard .did{font-family:var(--mono);font-size:12.5px;font-weight:600}
+.devcard .dz{font-size:10px;color:var(--ink3);margin-bottom:9px}
+.devcard .dv{font-family:var(--mono);font-size:21px;font-weight:700;display:flex;align-items:baseline;gap:4px}
+.devcard .dv .du{font-size:11px;color:var(--ink3);font-weight:400}
+.devcard .dvl{font-size:9.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.6px}
+.devcard .alertbadge{position:absolute;top:10px;right:10px}
+
+/* device detail */
+.dev-head{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-bottom:18px;
+  padding:16px 20px;border-radius:var(--r);border:1px solid var(--line);
+  background:linear-gradient(120deg,var(--panel),var(--panel2))}
+.dev-head .hL .did{font-family:var(--mono);font-size:22px;font-weight:700;letter-spacing:.5px}
+.dev-head .hL .hsub{font-size:12px;color:var(--ink2);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+.dev-head .hL .hsub .b{color:var(--ink3)}
+.dev-head .hMain{margin-left:8px;padding-left:22px;border-left:1px solid var(--line2)}
+.dev-head .hMain .pl{font-size:10.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.8px}
+.dev-head .hMain .pv{font-family:var(--mono);font-size:34px;font-weight:700;line-height:1;margin-top:4px;display:flex;align-items:baseline;gap:6px}
+.dev-head .hMain .pu{font-size:14px;color:var(--ink3);font-weight:400}
+.dev-head .hMain .sp{font-size:11px;color:var(--ink3);margin-top:5px}
+.dev-head .hR{margin-left:auto;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.navbtns{display:flex;gap:6px}
+.navbtns a{background:var(--panel2);border:1px solid var(--line2);border-radius:7px;padding:5px 11px;
+  font-family:var(--mono);font-size:12px;cursor:pointer;color:var(--ink2)}
+.navbtns a:hover{color:var(--ink);border-color:var(--accent)}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tab{padding:9px 16px;cursor:pointer;color:var(--ink3);font-weight:600;font-size:13px;border-bottom:2px solid transparent;
+  display:flex;align-items:center;gap:7px}
+.tab:hover{color:var(--ink2)}
+.tab.on{color:var(--ink);border-bottom-color:var(--accent)}
+.tab .badge{font-family:var(--mono);font-size:10px;padding:0 6px;border-radius:9px;background:var(--fail-d);color:#ffd4d4}
+
+.var-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:13px;margin-bottom:18px}
+.vcard{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;position:relative}
+.vcard .edge{position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px}
+.vcard .vl{font-size:11px;color:var(--ink2);font-weight:600;display:flex;align-items:center;gap:7px}
+.vcard .vv{font-family:var(--mono);font-size:25px;font-weight:700;margin-top:7px;display:flex;align-items:baseline;gap:5px}
+.vcard .vu{font-size:12px;color:var(--ink3);font-weight:400}
+.vcard .vr{font-size:10.5px;color:var(--ink3);margin-top:3px;font-family:var(--mono)}
+.vcard .vspark{margin-top:9px}
+
+.chart-panel{margin-bottom:18px}
+.chart-toolbar{display:flex;align-items:center;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chart-toolbar .vsel{display:flex;gap:5px;flex-wrap:wrap}
+.vchip{font-size:11px;padding:4px 10px;border-radius:7px;cursor:pointer;border:1px solid var(--line2);background:var(--panel2);color:var(--ink2);font-weight:500}
+.vchip.on{background:rgba(11,182,232,.12);border-color:var(--accent2);color:var(--ink)}
+.twin{margin-left:auto;display:flex;gap:4px}
+.twin .t{font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer;color:var(--ink3);border:1px solid transparent}
+.twin .t.on{background:var(--panel3);color:var(--ink);border-color:var(--line2)}
+.chartbox{padding:14px 16px 8px}
+
+/* history log */
+.logtable{width:100%;border-collapse:collapse;font-size:12px}
+.logtable td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.logtable .tt{font-family:var(--mono);color:var(--ink3);white-space:nowrap;width:130px}
+.logtable .ts{width:30px}
+
+.list-row{display:grid;grid-template-columns:auto 150px 1fr auto auto;gap:14px;align-items:center;
+  padding:10px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.list-row:hover{background:var(--panel3)}
+.list-row .id{font-family:var(--mono);font-weight:600}
+.list-row .zn{font-size:11.5px;color:var(--ink2)}
+.list-row .vv{font-family:var(--mono);font-weight:600;text-align:right}
+.list-head{display:grid;grid-template-columns:auto 150px 1fr auto auto;gap:14px;padding:8px 16px;
+  font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--ink3);border-bottom:1px solid var(--line2)}
+
+.muted{color:var(--ink3)}
+.fade-in{animation:fi .26s ease}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+.legend{display:flex;gap:14px;align-items:center;font-size:11px;color:var(--ink3);flex-wrap:wrap}
+.legend .it{display:flex;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div class="brand">
+      <div class="logo"><div class="mark"></div>
+        <div><h1>PULPVIEW</h1><div class="sub">Fiberline BEKP · SCADA</div></div>
+      </div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="sb-foot">
+      <div><span class="live">●</span> Telemetría en vivo · <span id="hz">1.0 Hz</span></div>
+      <div style="margin-top:3px">Planta Eucalipto · <span id="clock" class="tnum"></span></div>
+    </div>
+  </aside>
+  <main>
+    <div class="topbar">
+      <div class="crumbs" id="crumbs"></div>
+      <div class="search">
+        <span class="si">⌕</span>
+        <input id="search" type="text" placeholder="Buscar equipo, modelo, zona…" autocomplete="off">
+        <span class="kbd">/</span>
+        <div id="sresults" class="sresults" style="display:none"></div>
+      </div>
+    </div>
+    <div class="content" id="view"></div>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   PULPVIEW — Simulador de recepción de telemetría de una
+   fiberline kraft blanqueada de eucalipto (BEKP).
+   Datos de proceso y specs de instrumentos basados en
+   investigación (TAPPI/Colodette para el proceso; datasheets
+   BTG para los transmisores). Todo corre en el navegador.
+   ============================================================ */
+
+/* ---------- Zonas de proceso (flujo real de la línea) ---------- */
+const ZONES = [
+  {id:'digestor', n:'Cocción · Digestor', stage:'Blow line', temp:100},
+  {id:'lavado',   n:'Lavado Brown Stock', stage:'Lavadores', temp:80},
+  {id:'depur',    n:'Depuración', stage:'Screening', temp:75},
+  {id:'o2',       n:'Deslignif. O₂', stage:'Torre O₂', temp:85},
+  {id:'d0',       n:'Blanqueo D0', stage:'Torre D0', temp:70},
+  {id:'eop',      n:'Blanqueo (EOP)', stage:'Torre EOP', temp:80},
+  {id:'d1',       n:'Blanqueo D1', stage:'Torre D1', temp:80},
+  {id:'p',        n:'Blanqueo P/D2', stage:'Torre final', temp:85},
+  {id:'stock',    n:'Stock Prep', stage:'Dilución', temp:50},
+  {id:'approach', n:'Approach / Secadora', stage:'Headbox', temp:48},
+];
+const ZMAP = Object.fromEntries(ZONES.map(z=>[z.id,z]));
+
+/* ---------- Familias tecnológicas ---------- */
+const FAMILIES = {
+  mec:  {n:'Consistencia Mecánica', models:['MEK-2500','MEK-3000','SBT-2400','MBT-2500'], color:'#16e0b0'},
+  act:  {n:'Consistencia Activa',   models:['ACT-2500'], color:'#0bb6e8'},
+  opt:  {n:'Consistencia Óptica',   models:['TCR-2502','RET-2502','RET-2512'], color:'#9d7bff'},
+  bri:  {n:'Brillo y Óptica',       models:['BT-5500','BT-5510','BT-5520'], color:'#ffb454'},
+  qui:  {n:'Química / Blanqueo',    models:['BLT-5500','BLT-5510'], color:'#ff6b9d'},
+};
+const MODEL_FAMILY = {};
+for(const [fk,f] of Object.entries(FAMILIES)) f.models.forEach(m=>MODEL_FAMILY[m]=fk);
+
+/* ---------- Plantillas de variables por modelo ----------
+   kind: 'proc' (proceso/operación) | 'diag' (diagnóstico del instrumento)
+   sp:setpoint  n:[normal lo,hi]  w:[warn lo,hi]  (fuera de w => alarma)
+   nz:ruido(σ)  dr:amplitud deriva lenta  prec:decimales
+   sp puede ser número o función(p) usando setpoints por zona (p.cons/kappa/bright/temp)
+------------------------------------------------------------ */
+const rotaryDiag = [
+  {k:'torque', lbl:'Torque', u:'%', kind:'diag', sp:52, n:[35,75], w:[28,85], nz:1.4, dr:6, prec:1},
+  {k:'vib',    lbl:'Vibración', u:'mm/s', kind:'diag', sp:1.7, n:[0,2.8], w:[0,4.5], nz:.18, dr:.4, prec:2, oneHi:true},
+  {k:'hum',    lbl:'Humedad motor', u:'%RH', kind:'diag', sp:34, n:[0,60], w:[0,75], nz:1.2, dr:5, prec:0, oneHi:true},
+  {k:'twind',  lbl:'Temp. bobinado', u:'°C', kind:'diag', sp:54, n:[0,80], w:[0,100], nz:1.1, dr:7, prec:1, oneHi:true},
+];
+const optDiag = [
+  {k:'led',  lbl:'Intensidad LED', u:'%', kind:'diag', sp:88, n:[70,100], w:[60,110], nz:.9, dr:5, prec:1, oneLo:true},
+  {k:'telec',lbl:'Temp. electrónica', u:'°C', kind:'diag', sp:36, n:[0,50], w:[0,65], nz:.8, dr:5, prec:1, oneHi:true},
+];
+const consVar = (sp)=>({k:'cons', lbl:'Consistencia fibra', u:'%Cs', kind:'proc', sp, prec:2});
+
+const MODELS = {
+  'MEK-2500':{family:'mec', tech:'Cizallamiento rotativo', range:'1–16 %Cs', vars:p=>[
+    {...consVar(p.cons), n:[p.cons-.4,p.cons+.4], w:[p.cons-.8,p.cons+.8], nz:.05, dr:.18}, ...rotaryDiag]},
+  'MEK-3000':{family:'mec', tech:'Cizallamiento rotativo (TwinTorque)', range:'1–18 %Cs', vars:p=>[
+    {...consVar(p.cons), n:[p.cons-.4,p.cons+.4], w:[p.cons-.8,p.cons+.8], nz:.05, dr:.18}, ...rotaryDiag]},
+  'SBT-2400':{family:'mec', tech:'Cuchilla estática (LVDT)', range:'1.5–16 %Cs', vars:p=>[
+    {...consVar(p.cons), n:[p.cons-.4,p.cons+.4], w:[p.cons-.85,p.cons+.85], nz:.05, dr:.16},
+    {k:'force', lbl:'Fuerza husillo', u:'%', kind:'diag', sp:48, n:[28,72], w:[18,84], nz:1.3, dr:6, prec:1},
+    {k:'tproc', lbl:'Temp. proceso', u:'°C', kind:'diag', sp:p=>p.temp, n:[p.temp-8,p.temp+8], w:[p.temp-14,p.temp+14], nz:.7, dr:3.5, prec:1},
+  ]},
+  'MBT-2500':{family:'mec', tech:'Cuchilla activa (carrera recíproca)', range:'1.5–8 %Cs', vars:p=>[
+    {...consVar(p.cons), n:[p.cons-.3,p.cons+.3], w:[p.cons-.6,p.cons+.6], nz:.04, dr:.12},
+    {k:'stroke', lbl:'Tiempo carrera', u:'ms', kind:'diag', sp:2000, n:[1850,2150], w:[1700,2300], nz:18, dr:60, prec:0},
+    {k:'limit',  lbl:'Alarmas fin carrera', u:'/turno', kind:'diag', sp:0, n:[0,2], w:[0,5], nz:.4, dr:.8, prec:0, oneHi:true, integer:true},
+    {k:'hours',  lbl:'Horas servicio', u:'h', kind:'diag', counter:true, n:[0,8000], w:[0,8760], prec:0},
+  ]},
+  'ACT-2500':{family:'act', tech:'Oscilación / resonancia (AmpliForce)', range:'1–7 %Cs', vars:p=>[
+    {...consVar(p.cons), n:[p.cons-.25,p.cons+.25], w:[p.cons-.5,p.cons+.5], nz:.04, dr:.1},
+    {k:'amp',  lbl:'Amplitud oscilación', u:'%', kind:'diag', sp:62, n:[42,82], w:[32,92], nz:1.6, dr:7, prec:1},
+    {k:'fres', lbl:'Frec. resonancia', u:'Hz', kind:'diag', sp:42, n:[39,45], w:[36,48], nz:.25, dr:1.1, prec:2},
+    {k:'tproc',lbl:'Temperatura', u:'°C', kind:'diag', sp:p=>p.temp, n:[p.temp-8,p.temp+8], w:[p.temp-14,p.temp+14], nz:.7, dr:3.5, prec:1},
+  ]},
+  'TCR-2502':{family:'opt', tech:'Óptico reflexión NIR 880nm (PeakTotal)', range:'Total 0.5–16% · Cenizas 0–10%', vars:p=>[
+    {k:'ctot', lbl:'Consistencia total', u:'%', kind:'proc', sp:p.cons, n:[p.cons-.35,p.cons+.35], w:[p.cons-.7,p.cons+.7], nz:.05, dr:.16, prec:2},
+    {k:'ash',  lbl:'Contenido cenizas', u:'%', kind:'proc', sp:p=>p.ash||0.22, n:[0,.5], w:[0,.8], nz:.02, dr:.06, prec:2, oneHi:true},
+    {k:'cfib', lbl:'Consistencia fibra', u:'%', kind:'proc', derived:(v)=>Math.max(0,(v.ctot||0)-(v.ash||0)), prec:2},
+    ...optDiag]},
+  'RET-2502':{family:'opt', tech:'Óptico transmisión NIR (PeakTwo)', range:'Total 0.01–3% · Cenizas 0.01–2%', vars:p=>[
+    {k:'ctot', lbl:'Consistencia total', u:'%', kind:'proc', sp:p.cons, n:[p.cons-.12,p.cons+.12], w:[p.cons-.25,p.cons+.25], nz:.012, dr:.05, prec:3},
+    {k:'ash',  lbl:'Consistencia cenizas', u:'%', kind:'proc', sp:p=>p.ash||0.08, n:[0,.4], w:[0,.7], nz:.01, dr:.03, prec:3, oneHi:true},
+    {k:'vp',   lbl:'Señal VP (peak)', u:'V', kind:'diag', sp:3.1, n:[2.4,3.9], w:[1.9,4.4], nz:.06, dr:.25, prec:2},
+    {k:'vdc',  lbl:'Atenuación VDC', u:'V', kind:'diag', sp:6.2, n:[5.2,7.4], w:[4.4,8.2], nz:.07, dr:.3, prec:2},
+  ]},
+  'RET-2512':{family:'opt', tech:'Óptico transmisión NIR (PeakTwo)', range:'Total 0.01–3% · Cenizas 0.01–2%', vars:p=>[
+    {k:'ctot', lbl:'Consistencia total', u:'%', kind:'proc', sp:p.cons, n:[p.cons-.15,p.cons+.15], w:[p.cons-.3,p.cons+.3], nz:.015, dr:.06, prec:3},
+    {k:'ash',  lbl:'Consistencia cenizas', u:'%', kind:'proc', sp:p=>p.ash||0.06, n:[0,.35], w:[0,.6], nz:.008, dr:.025, prec:3, oneHi:true},
+    {k:'vp',   lbl:'Señal VP (peak)', u:'V', kind:'diag', sp:3.3, n:[2.6,4.0], w:[2.1,4.5], nz:.06, dr:.25, prec:2},
+    {k:'vdc',  lbl:'Atenuación VDC', u:'V', kind:'diag', sp:6.0, n:[5.0,7.2], w:[4.2,8.0], nz:.07, dr:.3, prec:2},
+  ]},
+};
+// Brillo (BT) — 4-Beam, mide brillo + L*a*b* + ERIC + OBA
+function btVars(model){return p=>[
+  {k:'bri',  lbl:'Brillo ISO', u:'%', kind:'proc', sp:p.bright, n:[p.bright-1.2,p.bright+1.2], w:[p.bright-2.5,p.bright+2.5], nz:.18, dr:.7, prec:1},
+  {k:'L',    lbl:'L* (luminosidad)', u:'', kind:'proc', sp:p=>p.bright>=80?94.8:88, n:[92,97], w:[90,98.5], nz:.1, dr:.4, prec:1},
+  {k:'a',    lbl:'a* (verde–rojo)', u:'', kind:'proc', sp:-0.3, n:[-1,.4], w:[-1.5,.9], nz:.05, dr:.2, prec:2},
+  {k:'b',    lbl:'b* (azul–amarillo)', u:'', kind:'proc', sp:p=>p.bright>=89?2.6:5.5, n:[1,5], w:[0,6.5], nz:.08, dr:.35, prec:2},
+  {k:'eric', lbl:'Tinta residual ERIC', u:'ppm', kind:'proc', sp:1.5, n:[0,8], w:[0,15], nz:.5, dr:1.5, prec:1, oneHi:true},
+  {k:'oba',  lbl:'Fluorescencia OBA', u:'%', kind:'proc', sp:0.4, n:[0,3], w:[0,6], nz:.2, dr:.5, prec:2, oneHi:true},
+  ...optDiag];}
+['BT-5500','BT-5510','BT-5520'].forEach((m,i)=>MODELS[m]={family:'bri',
+  tech:'Reflectancia 4-Beam UV-VIS'+(m==='BT-5500'?' (retráctil)':m==='BT-5510'?' (versión larga)':' (montaje directo)'),
+  range:'Brillo 5–96 %ISO · L*a*b* · ERIC · OBA', vars:btVars(m)});
+// BLT — bleach load / Kappa + brillo
+function bltVars(){return p=>[
+  {k:'kappa', lbl:'Número Kappa', u:'', kind:'proc', sp:p.kappa, n:[p.kappa-1.2,p.kappa+1.2], w:[p.kappa-2.2,p.kappa+2.2], nz:.12, dr:.6, prec:1},
+  {k:'bri',   lbl:'Brillo ISO', u:'%', kind:'proc', sp:p=>p.bright||40, n:[(p.bright||40)-2,(p.bright||40)+2], w:[(p.bright||40)-4,(p.bright||40)+4], nz:.2, dr:.8, prec:1},
+  {k:'lig',   lbl:'Lignina residual', u:'g/L', kind:'proc', sp:p=>+(p.kappa*0.13).toFixed(2), n:[0,p.kappa*0.13+.6], w:[0,p.kappa*0.13+1.1], nz:.04, dr:.12, prec:2, oneHi:true},
+  ...optDiag];}
+['BLT-5500','BLT-5510'].forEach(m=>MODELS[m]={family:'qui',
+  tech:'Bleach load / Kappa — reflectancia 4-Beam', range:'Kappa 2–30 · Brillo 5–96 %ISO', vars:bltVars()});
+
+/* ---------- Distribución de los 78 dispositivos en la línea ----------
+   p = setpoints de proceso para esa posición:
+   cons(consistencia) kappa bright temp ash ---------------------------- */
+const PLACEMENTS = [
+  // Z1 Digestor / Blow line
+  {z:'digestor', m:'MEK-3000', n:2, p:{cons:11.0, temp:100}},
+  {z:'digestor', m:'BLT-5510', n:1, p:{kappa:17.2, bright:42, temp:98}},
+  // Z2 Lavado Brown Stock
+  {z:'lavado', m:'MEK-2500', n:3, p:{cons:10.4, temp:80}},
+  {z:'lavado', m:'MEK-3000', n:2, p:{cons:9.6, temp:80}},
+  {z:'lavado', m:'SBT-2400', n:2, p:{cons:10.0, temp:78}},
+  {z:'lavado', m:'TCR-2502', n:1, p:{cons:3.8, ash:0.30, temp:75}},
+  {z:'lavado', m:'BLT-5500', n:1, p:{kappa:16.4, bright:45, temp:78}},
+  // Z3 Depuración / Screening
+  {z:'depur', m:'MEK-2500', n:2, p:{cons:10.2, temp:74}},
+  {z:'depur', m:'MEK-3000', n:1, p:{cons:10.2, temp:74}},
+  {z:'depur', m:'SBT-2400', n:2, p:{cons:10.0, temp:74}},
+  {z:'depur', m:'ACT-2500', n:1, p:{cons:2.0, temp:72}},
+  // Z4 Deslignificación O2
+  {z:'o2', m:'MEK-2500', n:1, p:{cons:10.0, temp:85}},
+  {z:'o2', m:'MEK-3000', n:1, p:{cons:10.0, temp:85}},
+  {z:'o2', m:'SBT-2400', n:2, p:{cons:10.0, temp:85}},
+  {z:'o2', m:'BLT-5500', n:1, p:{kappa:10.4, bright:58, temp:85}},
+  // Z5 Blanqueo D0
+  {z:'d0', m:'MEK-3000', n:1, p:{cons:10.0, temp:70}},
+  {z:'d0', m:'SBT-2400', n:2, p:{cons:10.0, temp:70}},
+  {z:'d0', m:'BLT-5500', n:1, p:{kappa:10.5, bright:60, temp:70}},
+  {z:'d0', m:'BT-5500',  n:1, p:{bright:66, temp:70}},
+  // Z6 Blanqueo EOP
+  {z:'eop', m:'MEK-2500', n:1, p:{cons:10.0, temp:80}},
+  {z:'eop', m:'SBT-2400', n:2, p:{cons:10.0, temp:80}},
+  {z:'eop', m:'BLT-5510', n:1, p:{kappa:4.2, bright:80, temp:80}},
+  {z:'eop', m:'BT-5510',  n:1, p:{bright:82, temp:80}},
+  // Z7 Blanqueo D1
+  {z:'d1', m:'MEK-3000', n:1, p:{cons:10.0, temp:80}},
+  {z:'d1', m:'SBT-2400', n:2, p:{cons:10.0, temp:80}},
+  {z:'d1', m:'BLT-5510', n:1, p:{kappa:3.0, bright:86, temp:80}},
+  {z:'d1', m:'BT-5500',  n:1, p:{bright:86.5, temp:80}},
+  // Z8 Blanqueo P / D2
+  {z:'p', m:'MEK-2500', n:1, p:{cons:10.5, temp:85}},
+  {z:'p', m:'SBT-2400', n:1, p:{cons:10.5, temp:85}},
+  {z:'p', m:'ACT-2500', n:1, p:{cons:3.0, temp:82}},
+  {z:'p', m:'BT-5520',  n:2, p:{bright:90.6, temp:82}},
+  // Z9 Stock Prep / Dilución
+  {z:'stock', m:'MBT-2500', n:8, p:{cons:3.6, temp:50}},
+  {z:'stock', m:'MEK-2500', n:2, p:{cons:9.8, temp:52}},
+  {z:'stock', m:'MEK-3000', n:2, p:{cons:9.8, temp:52}},
+  {z:'stock', m:'SBT-2400', n:2, p:{cons:9.8, temp:52}},
+  {z:'stock', m:'TCR-2502', n:2, p:{cons:3.6, ash:0.18, temp:50}},
+  // Z10 Approach flow / Headbox / Secadora
+  {z:'approach', m:'ACT-2500', n:4, p:{cons:2.4, temp:48}},
+  {z:'approach', m:'RET-2502', n:6, p:{cons:0.45, ash:0.06, temp:46}},
+  {z:'approach', m:'RET-2512', n:4, p:{cons:1.6, ash:0.05, temp:46}},
+  {z:'approach', m:'TCR-2502', n:2, p:{cons:1.8, ash:0.12, temp:48}},
+  {z:'approach', m:'BT-5520',  n:3, p:{bright:90.7, temp:48}},
+];
+
+/* ---------- Faults sembrados (para que el tablero no sea todo verde) ---------- */
+const SEEDED = {
+  'MEK-2500-07': {vib:'alarm', twind:'warn'},   // rodamiento degradado (el clásico #07)
+  'RET-2502-03': {__offline:true},              // transmisor mudo en approach flow
+  'BLT-5510-01': {kappa:'warn'},                // upset de cocción: Kappa alto salida digestor
+  'SBT-2400-09': {tproc:'warn'},                // sobretemperatura en torre D1
+  'BT-5520-02':  {bri:'warn', b:'warn'},        // caída de brillo / reversión (b* arriba)
+  'MBT-2500-05': {hours:'warn'},                // horas de servicio sobre intervalo
+  'TCR-2502-02': {led:'warn'},                  // LED envejecido
+  'ACT-2500-06': {fres:'warn'},                 // desintonía de resonancia
+};
+
+/* ---------- Construcción del inventario ---------- */
+let SEED = 1337;
+function rnd(){ SEED=(SEED*1103515245+12345)&0x7fffffff; return SEED/0x7fffffff; }
+function gauss(){ return (rnd()+rnd()+rnd()+rnd()-2)/2; }
+
+const DEVICES = [];
+const modelCounter = {};
+function resolveSp(v,p){ return typeof v==='function'? v(p): v; }
+
+for(const pl of PLACEMENTS){
+  const def = MODELS[pl.m];
+  const varsDef = def.vars(pl.p);
+  for(let i=0;i<pl.n;i++){
+    modelCounter[pl.m]=(modelCounter[pl.m]||0)+1;
+    const num = String(modelCounter[pl.m]).padStart(2,'0');
+    const id = `${pl.m}-${num}`;
+    const seed = SEEDED[id]||{};
+    const dev = {
+      id, model:pl.m, family:def.family, tech:def.tech, range:def.range,
+      zone:pl.z, num, p:pl.p, offline:!!seed.__offline,
+      vars:[], primary:null, events:[],
+      lastSeen:0,
+    };
+    for(const vd of varsDef){
+      const sp = vd.counter? null : resolveSp(vd.sp, pl.p);
+      const v = {
+        ...vd,
+        sp,
+        n: vd.n? [resolveSp(vd.n[0],pl.p), resolveSp(vd.n[1],pl.p)] : null,
+        w: vd.w? [resolveSp(vd.w[0],pl.p), resolveSp(vd.w[1],pl.p)] : null,
+        value: vd.counter? Math.round(2000+rnd()*6500) : (sp!=null? sp : 0),
+        hist: [],
+        phase: rnd()*Math.PI*2,
+        seed: seed[vd.k]||null,
+        status:'ok',
+      };
+      // pre-cargar histórico
+      const H=240;
+      for(let h=0;h<H;h++) v.hist.push(v.counter? v.value : sp);
+      dev.vars.push(v);
+    }
+    // variable primaria de proceso (la primera 'proc')
+    dev.primary = dev.vars.find(v=>v.kind==='proc') || dev.vars[0];
+    DEVICES.push(dev);
+  }
+}
+const DMAP = Object.fromEntries(DEVICES.map(d=>[d.id,d]));
+
+/* ---------- Motor de simulación ---------- */
+const RANK = {ok:0, warn:1, fail:2, off:3};
+const RANKINV = ['ok','warn','fail','off'];
+function statusOf(v){
+  if(v.n==null || v.w==null) {
+    // counters / derived sin rango: ok salvo seeded
+    if(v.seed==='warn') return 'warn';
+    if(v.seed==='alarm') return 'fail';
+    return 'ok';
+  }
+  const x=v.value;
+  if(x < v.w[0] || x > v.w[1]) return 'fail';
+  if(x < v.n[0] || x > v.n[1]) return 'warn';
+  return 'ok';
+}
+function bandTarget(v){
+  // empuja el valor hacia la banda sembrada
+  if(v.seed==='alarm'){
+    if(v.oneHi) return v.w[1]*1.06;
+    return v.n[1]+(v.w[1]-v.n[1])*1.4;
+  }
+  if(v.seed==='warn'){
+    if(v.oneHi||v.counter) return v.counter? v.w[1]*0.9 : (v.n[1]+v.w[1])/2;
+    return v.n[1]+(v.w[1]-v.n[1])*0.45;
+  }
+  return null;
+}
+let T=0;
+function tick(){
+  T++;
+  for(const d of DEVICES){
+    if(d.offline){
+      d.lastSeen++;
+      continue;
+    }
+    d.lastSeen=0;
+    for(const v of d.vars){
+      if(v.derived){
+        const o={}; d.vars.forEach(x=>o[x.k]=x.value);
+        v.value=v.derived(o);
+      }else if(v.counter){
+        v.value += 0.5 + rnd()*0.5;                 // horas avanzan
+      }else if(v.integer){
+        const tgt = bandTarget(v);
+        if(tgt!=null) v.value=Math.max(0,Math.round(tgt+gauss()*0.8));
+        else v.value=Math.max(0, Math.round(Math.abs(gauss()*0.7)));
+      }else{
+        const tgt = bandTarget(v);
+        const base = tgt!=null? tgt : v.sp;
+        const drift = (v.dr||0)*Math.sin(T*0.018 + v.phase) + (v.dr||0)*0.4*Math.sin(T*0.005+v.phase*1.7);
+        const noise = gauss()*(v.nz||0);
+        v.value = base + drift + noise;
+        if(v.oneHi && v.value<0) v.value=Math.abs(noise);
+      }
+      v.status = statusOf(v);
+      v.hist.push(v.value); if(v.hist.length>240) v.hist.shift();
+    }
+    // estado del dispositivo = peor de sus variables
+    let worst='ok';
+    for(const v of d.vars) if(RANK[v.status]>RANK[worst]) worst=v.status;
+    const prev=d.status;
+    d.status=worst;
+    // log de eventos al subir de severidad
+    if(prev && RANK[worst]>RANK[prev]){
+      const bad = d.vars.find(v=>v.status===worst);
+      d.events.unshift({t:T, st:worst, txt:`${bad?bad.lbl:'Equipo'} → ${worst==='fail'?'ALARMA':'advertencia'}`});
+      if(d.events.length>40) d.events.pop();
+    }
+  }
+  for(const d of DEVICES) if(d.offline) d.status='off';
+}
+// estado inicial
+for(const d of DEVICES){
+  if(d.offline){d.status='off';continue;}
+  let worst='ok'; for(const v of d.vars){v.status=statusOf(v); if(RANK[v.status]>RANK[worst])worst=v.status;}
+  d.status=worst;
+}
+
+/* ---------- Helpers de agregación ---------- */
+function worstOf(list){ let w='ok'; for(const d of list) if(RANK[d.status]>RANK[w]) w=d.status; return w; }
+function counts(list){ const c={ok:0,warn:0,fail:0,off:0}; for(const d of list) c[d.status]++; return c; }
+const STG={ok:{g:'●',c:'ok',t:'Normal'},warn:{g:'▲',c:'warn',t:'Advertencia'},fail:{g:'✖',c:'fail',t:'Falla'},off:{g:'◌',c:'off',t:'Sin señal'}};
+function fmt(v,prec){ if(v==null||isNaN(v)) return '—'; return Number(v).toFixed(prec==null?1:prec); }
+function ago(ticks){ const s=ticks; if(s<60)return `${s}s`; if(s<3600)return `${Math.floor(s/60)}m`; return `${Math.floor(s/3600)}h`; }
+
+/* ---------- Sparkline / chart SVG ---------- */
+function spark(hist,opt={}){
+  const w=opt.w||120,h=opt.h||30,pad=2,n=Math.min(hist.length, opt.pts||60);
+  const data=hist.slice(-n);
+  let mn=Math.min(...data),mx=Math.max(...data); if(mx-mn<1e-9){mx=mn+1;mn-=1;}
+  const dx=(w-pad*2)/(n-1||1);
+  const pts=data.map((v,i)=>`${(pad+i*dx).toFixed(1)},${(h-pad-(v-mn)/(mx-mn)*(h-pad*2)).toFixed(1)}`);
+  const col=opt.color||'var(--accent)';
+  const fillPts=`${pad},${h-pad} ${pts.join(' ')} ${(pad+(n-1)*dx).toFixed(1)},${h-pad}`;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block">
+    <polyline points="${fillPts}" fill="${col}" opacity="0.08" stroke="none"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>`;
+}
+function lineChart(series,opt={}){
+  // series: [{hist, color, label, n,w,sp, prec, u}]
+  const w=opt.w||860,h=opt.h||280,pl=46,pr=14,pt=14,pb=22;
+  const pts=opt.pts||120;
+  let mn=Infinity,mx=-Infinity;
+  series.forEach(s=>{const d=s.hist.slice(-pts);d.forEach(v=>{if(v<mn)mn=v;if(v>mx)mx=v;});
+    if(s.n){mn=Math.min(mn,s.n[0]);mx=Math.max(mx,s.n[1]);}
+    if(s.w){mn=Math.min(mn,s.w[0]);mx=Math.max(mx,s.w[1]);}});
+  if(!isFinite(mn)){mn=0;mx=1;} if(mx-mn<1e-9){mx=mn+1;mn-=1;}
+  const padR=(mx-mn)*0.12; mn-=padR; mx+=padR;
+  const X=i=>pl+(i/(pts-1))*(w-pl-pr);
+  const Y=v=>pt+(1-(v-mn)/(mx-mn))*(h-pt-pb);
+  let svg=`<svg width="100%" viewBox="0 0 ${w} ${h}" style="display:block">`;
+  // grid + ejes Y
+  const steps=5;
+  for(let i=0;i<=steps;i++){const val=mn+(mx-mn)*i/steps;const y=Y(val);
+    svg+=`<line x1="${pl}" y1="${y}" x2="${w-pr}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`;
+    svg+=`<text x="${pl-6}" y="${y+3}" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--ink3)">${val.toFixed(series[0]?.prec??1)}</text>`;}
+  // bandas de umbral de la 1ª serie
+  const s0=series[0];
+  if(s0&&s0.n&&series.length===1){
+    const yN0=Y(s0.n[1]),yN1=Y(s0.n[0]);
+    svg+=`<rect x="${pl}" y="${yN0}" width="${w-pl-pr}" height="${Math.max(0,yN1-yN0)}" fill="var(--ok)" opacity="0.05"/>`;
+    [s0.n[0],s0.n[1]].forEach(v=>{const y=Y(v);svg+=`<line x1="${pl}" y1="${y}" x2="${w-pr}" y2="${y}" stroke="var(--ok)" stroke-width="1" stroke-dasharray="3 3" opacity="0.5"/>`;});
+    if(s0.w)[s0.w[0],s0.w[1]].forEach(v=>{const y=Y(v);svg+=`<line x1="${pl}" y1="${y}" x2="${w-pr}" y2="${y}" stroke="var(--fail)" stroke-width="1" stroke-dasharray="2 4" opacity="0.45"/>`;});
+    if(s0.sp!=null){const y=Y(s0.sp);svg+=`<line x1="${pl}" y1="${y}" x2="${w-pr}" y2="${y}" stroke="var(--accent2)" stroke-width="1" stroke-dasharray="6 3" opacity="0.6"/>`;}
+  }
+  // líneas
+  series.forEach(s=>{const d=s.hist.slice(-pts);const off=pts-d.length;
+    const p=d.map((v,i)=>`${X(off+i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    svg+=`<polyline points="${p}" fill="none" stroke="${s.color}" stroke-width="1.8" stroke-linejoin="round"/>`;
+    const last=d[d.length-1];
+    svg+=`<circle cx="${X(pts-1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="3" fill="${s.color}"/>`;});
+  // eje X labels (tiempo relativo)
+  svg+=`<text x="${pl}" y="${h-5}" font-family="var(--mono)" font-size="9.5" fill="var(--ink3)">-${pts}s</text>`;
+  svg+=`<text x="${w-pr}" y="${h-5}" text-anchor="end" font-family="var(--mono)" font-size="9.5" fill="var(--ink3)">ahora</text>`;
+  svg+=`</svg>`;
+  return svg;
+}
+
+/* ============================================================
+   Router + render
+   ============================================================ */
+const view=document.getElementById('view');
+const crumbs=document.getElementById('crumbs');
+const navEl=document.getElementById('nav');
+let BINDINGS=[];               // {fn} ejecutadas cada tick para refrescar la vista
+function bind(fn){BINDINGS.push(fn);}
+function clearBindings(){BINDINGS=[];}
+
+function route(){
+  const h=location.hash.replace(/^#\/?/,'');
+  const parts=h.split('/').filter(Boolean);
+  clearBindings();
+  view.classList.remove('fade-in'); void view.offsetWidth; view.classList.add('fade-in');
+  if(parts.length===0) return renderHome();
+  switch(parts[0]){
+    case 'device': return renderDevice(decodeURIComponent(parts[1]), parts[2]);
+    case 'model': return renderModel(decodeURIComponent(parts[1]));
+    case 'family': return renderFamily(parts[1]);
+    case 'zone': return renderZone(parts[1]);
+    case 'state': return renderState(parts[1]);
+    case 'alerts': return renderAlerts();
+    default: return renderHome();
+  }
+  renderNav();
+}
+function go(hash){location.hash=hash;}
+
+/* ---------- Sidebar nav ---------- */
+function renderNav(active){
+  const c=counts(DEVICES);
+  const famItems=Object.entries(FAMILIES).map(([fk,f])=>{
+    const list=DEVICES.filter(d=>d.family===fk); const w=worstOf(list);
+    return `<div class="nav-item" data-go="#/family/${fk}" data-key="family-${fk}">
+      <span class="ico" style="color:${f.color}">◈</span>${f.n}
+      <span class="dot stat-dot s-${w}"></span></div>`;
+  }).join('');
+  const aCount=DEVICES.filter(d=>d.status==='warn'||d.status==='fail').length;
+  navEl.innerHTML=`
+    <div class="nav-item" data-go="#/" data-key="home"><span class="ico">▣</span>Panel principal</div>
+    <div class="nav-item" data-go="#/alerts" data-key="alerts"><span class="ico">⚑</span>Alertas
+      <span class="cnt" style="${aCount?'background:var(--fail-d);color:#ffd4d4':''}">${aCount}</span></div>
+    <div class="nav-sec">Familias tecnológicas</div>
+    ${famItems}
+    <div class="nav-sec">Zonas de proceso</div>
+    ${ZONES.map(z=>{const list=DEVICES.filter(d=>d.zone===z.id);const w=worstOf(list);
+      return `<div class="nav-item" data-go="#/zone/${z.id}" data-key="zone-${z.id}">
+        <span class="ico" style="font-size:10px;color:var(--ink3)">●</span>${z.n}
+        <span class="dot stat-dot s-${w}"></span></div>`;}).join('')}
+  `;
+  navEl.querySelectorAll('[data-go]').forEach(el=>{
+    el.onclick=()=>go(el.getAttribute('data-go'));
+    if(el.getAttribute('data-key')===active) el.classList.add('active');
+  });
+}
+
+function setCrumbs(arr){
+  crumbs.innerHTML=arr.map((c,i)=>{
+    const last=i===arr.length-1;
+    if(last) return `<span class="cur">${c.t}</span>`;
+    return `<a href="${c.h}">${c.t}</a><span class="sep">/</span>`;
+  }).join('');
+}
+
+/* ---------- HOME ---------- */
+function renderHome(){
+  renderNav('home');
+  setCrumbs([{t:'Panel principal'}]);
+  view.innerHTML=`
+    <div class="statebar" id="statebar"></div>
+    <div id="verdict"></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="phead"><span class="stat-dot s-fail"></span><h3>Alertas activas</h3>
+          <span class="tag" id="alertcount"></span></div>
+        <div class="feed" id="feed"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div class="panel">
+          <div class="phead"><h3>Salud por familia</h3><span class="tag">5 tecnologías</span></div>
+          <div style="padding:14px"><div class="fam-grid" id="famhealth"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-h"><h2>Mapa de proceso · Fiberline</h2><div class="ln"></div>
+      <span class="legend"><span class="it"><span class="stat-dot s-ok"></span>Normal</span>
+      <span class="it"><span class="stat-dot s-warn"></span>Adv.</span>
+      <span class="it"><span class="stat-dot s-fail"></span>Falla</span>
+      <span class="it"><span class="s-off stat-dot"></span>Sin señal</span></span></div>
+    <div class="panel" style="padding:14px"><div class="flowwrap"><div class="flow" id="flow"></div></div></div>
+
+    <div class="sec-h"><h2>Indicadores de proceso</h2><div class="ln"></div></div>
+    <div class="kpi-grid" id="kpis"></div>
+  `;
+
+  // --- statebar ---
+  const sb=document.getElementById('statebar');
+  const defs=[['ok','Normales'],['warn','Advertencia'],['fail','Falla'],['off','Sin señal']];
+  sb.innerHTML=defs.map(([k,l])=>`
+    <div class="scount ${k}" data-go="#/state/${k}">
+      <div class="edge"></div>
+      <div class="n" id="sc-${k}">0</div>
+      <div class="l"><span class="glyph g-${k}">${STG[k].g}</span>${l}</div>
+    </div>`).join('');
+  sb.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>go(el.getAttribute('data-go')));
+
+  const upd=()=>{
+    const c=counts(DEVICES);
+    document.getElementById('sc-ok').textContent=c.ok;
+    document.getElementById('sc-warn').textContent=c.warn;
+    document.getElementById('sc-fail').textContent=c.fail;
+    document.getElementById('sc-off').textContent=c.off;
+    // verdict
+    const vd=document.getElementById('verdict');
+    let st = c.fail||c.off? 'fail' : c.warn? 'warn':'ok';
+    const txt = st==='ok'? `Los ${DEVICES.length} transmisores operan dentro de rango. Sin intervención requerida.`
+      : st==='warn'? `${c.warn} equipo(s) en advertencia. Revisar tendencias antes de que escalen.`
+      : `${c.fail} en falla${c.off?` · ${c.off} sin señal`:''}. Atención del técnico de mantenimiento requerida.`;
+    vd.className='verdict';
+    vd.innerHTML=`<span class="stat-dot s-${st}" style="width:13px;height:13px"></span>
+      <div><div class="big" style="color:var(--${st})">${st==='ok'?'PLANTA ESTABLE':st==='warn'?'ATENCIÓN':'INTERVENCIÓN'}</div></div>
+      <div class="tx">${txt}</div>`;
+  };
+  upd(); bind(upd);
+
+  // --- feed ---
+  const renderFeed=()=>{
+    const feed=document.getElementById('feed');
+    const alerts=[];
+    for(const d of DEVICES){
+      if(d.status==='ok') continue;
+      const bad=d.offline? null : d.vars.filter(v=>v.status!=='ok').sort((a,b)=>RANK[b.status]-RANK[a.status])[0];
+      alerts.push({d,bad,st:d.status});
+    }
+    alerts.sort((a,b)=>RANK[b.st]-RANK[a.st]);
+    document.getElementById('alertcount').textContent=`${alerts.length} activas`;
+    if(!alerts.length){feed.innerHTML=`<div class="empty"><div class="ico">✓</div>Sin alertas activas.<br>Todos los transmisores en rango.</div>`;return;}
+    feed.innerHTML=alerts.map(({d,bad,st})=>{
+      const z=ZMAP[d.zone];
+      const valTxt = d.offline? 'SIN DATOS' : `${fmt(bad.value,bad.prec)}<span class="du" style="font-size:10px;color:var(--ink3)"> ${bad.u}</span>`;
+      const desc = d.offline? 'No comunica con el bus de planta'
+        : `${bad.lbl} fuera de ${bad.status==='fail'?'rango duro':'rango normal'}${bad.w?` (norm. ${fmt(bad.n[0],bad.prec)}–${fmt(bad.n[1],bad.prec)})`:''}`;
+      return `<div class="alert ${st==='fail'?'':''}" data-go="#/device/${encodeURIComponent(d.id)}/${bad&&bad.kind==='diag'?'diag':'op'}">
+        <div class="aL"><span class="glyph g-${st} ${st==='fail'?'blink':''}">${STG[st].g}</span>
+          <span class="stat-dot s-${st}"></span></div>
+        <div class="body"><div class="id">${d.id}</div>
+          <div class="desc">${desc}</div>
+          <div class="zone">${z.n} · ${z.stage}</div></div>
+        <div class="aR"><div class="val" style="color:var(--${st})">${valTxt}</div>
+          <div class="ago">${d.offline?`hace ${ago(d.lastSeen)}`:'en vivo'}</div></div>
+      </div>`;
+    }).join('');
+    feed.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>go(el.getAttribute('data-go')));
+  };
+  renderFeed(); bind(renderFeed);
+
+  // --- family health ---
+  const fh=document.getElementById('famhealth');
+  fh.innerHTML=Object.entries(FAMILIES).map(([fk,f])=>{
+    const list=DEVICES.filter(d=>d.family===fk);
+    return `<div class="famcard" data-go="#/family/${fk}">
+      <div class="ft"><span class="stat-dot" style="margin-top:5px;background:${f.color};box-shadow:0 0 8px ${f.color}66"></span>
+        <div><div class="fname">${f.n}</div><div class="fmeta">${list.length} unidades · ${FAMILIES[fk].models.length} modelos</div></div>
+        <div class="fn" id="fhn-${fk}" style="color:${f.color}">0</div></div>
+      <div class="frow" id="fhr-${fk}"></div>
+      <div class="spark" id="fhs-${fk}"></div>
+    </div>`;
+  }).join('');
+  fh.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>go(el.getAttribute('data-go')));
+  const updFam=()=>{
+    for(const [fk,f] of Object.entries(FAMILIES)){
+      const list=DEVICES.filter(d=>d.family===fk); const c=counts(list);
+      document.getElementById('fhn-'+fk).textContent=list.length;
+      const row=document.getElementById('fhr-'+fk);
+      row.innerHTML=`<span class="pill ok">${c.ok} OK</span>${c.warn?`<span class="pill warn">${c.warn} ▲</span>`:''}${c.fail?`<span class="pill fail">${c.fail} ✖</span>`:''}${c.off?`<span class="pill off">${c.off} ◌</span>`:''}`;
+      // sparkline de la variable primaria del primer equipo
+      const rep=list[0];
+      document.getElementById('fhs-'+fk).innerHTML=spark(rep.primary.hist,{color:f.color,w:188,h:26,pts:60});
+    }
+  };
+  updFam(); bind(updFam);
+
+  // --- flow map ---
+  const flow=document.getElementById('flow');
+  const renderFlow=()=>{
+    flow.innerHTML=ZONES.map((z,i)=>{
+      const list=DEVICES.filter(d=>d.zone===z.id); const c=counts(list); const w=worstOf(list);
+      const chips=[c.fail&&`<span class="chip fail">✖${c.fail}</span>`,c.warn&&`<span class="chip warn">▲${c.warn}</span>`,c.off&&`<span class="chip off">◌${c.off}</span>`].filter(Boolean).join('');
+      const barcol=w==='ok'?'var(--ok)':w==='warn'?'var(--warn)':w==='fail'?'var(--fail)':'var(--off)';
+      return `<div class="zone" data-go="#/zone/${z.id}">
+        <div class="ztop"><span class="stat-dot s-${w}"></span><div><div class="znum">ETAPA ${i+1}</div><div class="zname">${z.n}</div></div></div>
+        <div class="zbar" style="background:${barcol}"></div>
+        <div class="zcount">${list.length}<span class="zsub"> eq.</span></div>
+        <div class="zchips">${chips||`<span class="chip" style="color:var(--ink3);background:var(--panel3)">todo OK</span>`}</div>
+      </div>${i<ZONES.length-1?'<div class="flowconn">▸</div>':''}`;
+    }).join('');
+    flow.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>go(el.getAttribute('data-go')));
+  };
+  renderFlow(); bind(renderFlow);
+
+  // --- KPIs de proceso ---
+  const kpiDefs=[
+    {l:'Kappa salida digestor', f:()=>{const d=DMAP['BLT-5510-01'];return d.vars.find(v=>v.k==='kappa');}, u:'', target:'17.2'},
+    {l:'Kappa post-O₂', f:()=>{const d=DMAP['BLT-5500-02'];return d.vars.find(v=>v.k==='kappa');}, u:'', target:'10.4'},
+    {l:'Brillo final ISO', f:()=>{const d=DMAP['BT-5520-03'];return d?d.vars.find(v=>v.k==='bri'):null;}, u:'%', target:'90.7'},
+    {l:'Consistencia torre D1', f:()=>{const d=DMAP['SBT-2400-11'];return d?d.primary:null;}, u:'%Cs', target:'10.0'},
+    {l:'Cenizas approach', f:()=>{const d=DMAP['RET-2502-01'];return d?d.vars.find(v=>v.k==='ash'):null;}, u:'%', target:'0.06'},
+    {l:'Consistencia headbox', f:()=>{const d=DMAP['RET-2512-01'];return d?d.primary:null;}, u:'%Cs', target:'1.6'},
+  ];
+  const kp=document.getElementById('kpis');
+  kp.innerHTML=kpiDefs.map((k,i)=>`<div class="kpi"><div class="kl">${k.l}</div>
+    <div class="kv"><span id="kv-${i}">—</span><span class="ku">${k.u}</span></div>
+    <div class="kf">objetivo ${k.target}${k.u} · <span id="kff-${i}"></span></div>
+    <div id="ks-${i}" style="margin-top:7px"></div></div>`).join('');
+  const updKpi=()=>{kpiDefs.forEach((k,i)=>{const v=k.f();if(!v)return;
+    const el=document.getElementById('kv-'+i);el.textContent=fmt(v.value,v.prec);
+    el.style.color=v.status==='ok'?'var(--ink)':`var(--${v.status})`;
+    document.getElementById('kff-'+i).innerHTML=`<span class="g-${v.status}">${STG[v.status].t}</span>`;
+    document.getElementById('ks-'+i).innerHTML=spark(v.hist,{color:'var(--accent2)',w:170,h:24,pts:80});});};
+  updKpi(); bind(updKpi);
+}
+
+/* ---------- FAMILY ---------- */
+function renderFamily(fk){
+  renderNav('family-'+fk);
+  const f=FAMILIES[fk]; if(!f) return renderHome();
+  setCrumbs([{t:'Panel principal',h:'#/'},{t:f.n}]);
+  const list=DEVICES.filter(d=>d.family===fk);
+  view.innerHTML=`
+    <div class="sec-h"><h2 style="font-size:20px">${f.n}</h2><div class="ln"></div>
+      <span class="muted">${list.length} unidades · ${f.models.length} modelos</span></div>
+    <div class="toolbar" id="famfilters"></div>
+    <div id="modelgroups"></div>`;
+  // filtros
+  let fz='all', fst='all';
+  const tb=document.getElementById('famfilters');
+  const zonesIn=[...new Set(list.map(d=>d.zone))];
+  const draw=()=>{
+    const mg=document.getElementById('modelgroups');
+    mg.innerHTML=f.models.map(m=>{
+      let dl=list.filter(d=>d.model===m);
+      if(fz!=='all') dl=dl.filter(d=>d.zone===fz);
+      if(fst!=='all') dl=dl.filter(d=>d.status===fst);
+      if(!dl.length) return '';
+      return `<div class="sec-h" style="margin-top:14px"><h2 style="font-size:15px">${m}</h2>
+        <span class="muted">${dl.length} eq.</span><div class="ln"></div>
+        <span class="more" data-go="#/model/${encodeURIComponent(m)}">Ver tabla comparativa →</span></div>
+        <div class="dev-grid">${dl.map(devCardHTML).join('')}</div>`;
+    }).join('')||`<div class="empty">Sin equipos con ese filtro.</div>`;
+    mg.querySelectorAll('[data-go]').forEach(el=>el.onclick=(e)=>{e.stopPropagation();go(el.getAttribute('data-go'));});
+    mg.querySelectorAll('[data-dev]').forEach(el=>el.onclick=()=>go('#/device/'+encodeURIComponent(el.getAttribute('data-dev'))+'/op'));
+  };
+  tb.innerHTML=`<span class="muted" style="font-size:11px;margin-right:4px">ZONA:</span>
+    <button class="fbtn on" data-z="all">Todas</button>
+    ${zonesIn.map(z=>`<button class="fbtn" data-z="${z}">${ZMAP[z].n}</button>`).join('')}
+    <span style="width:14px"></span>
+    <span class="muted" style="font-size:11px;margin-right:4px">ESTADO:</span>
+    <button class="fbtn on" data-st="all">Todos</button>
+    <button class="fbtn" data-st="warn"><span class="d s-warn"></span>Adv.</button>
+    <button class="fbtn" data-st="fail"><span class="d s-fail"></span>Falla</button>`;
+  tb.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{fz=b.getAttribute('data-z');tb.querySelectorAll('[data-z]').forEach(x=>x.classList.toggle('on',x===b));draw();});
+  tb.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{fst=b.getAttribute('data-st');tb.querySelectorAll('[data-st]').forEach(x=>x.classList.toggle('on',x===b));draw();});
+  draw();
+  bind(()=>{ // refresca solo valores en cards visibles
+    view.querySelectorAll('[data-dev]').forEach(el=>{
+      const d=DMAP[el.getAttribute('data-dev')];if(!d)return;
+      const vEl=el.querySelector('.dv-val'); if(vEl){vEl.textContent=d.offline?'—':fmt(d.primary.value,d.primary.prec);vEl.style.color=d.status==='ok'?'':`var(--${d.status})`;}
+      const dot=el.querySelector('.cardstat'); if(dot)dot.className='cardstat stat-dot s-'+d.status;
+      const edge=el.querySelector('.edge'); if(edge)edge.style.background=`var(--${d.status==='ok'?'ok':d.status})`;
+    });
+  });
+}
+function devCardHTML(d){
+  const z=ZMAP[d.zone];
+  const col=`var(--${d.status==='ok'?'ok':d.status})`;
+  const badge=d.status!=='ok'?`<span class="alertbadge glyph g-${d.status} ${d.status==='fail'?'blink':''}">${STG[d.status].g}</span>`:'';
+  return `<div class="devcard" data-dev="${d.id}">
+    <div class="edge" style="background:${col}"></div>${badge}
+    <div class="dh"><span class="cardstat stat-dot s-${d.status}"></span><span class="did">${d.id}</span></div>
+    <div class="dz">${z.n}</div>
+    <div class="dvl">${d.primary.lbl}</div>
+    <div class="dv"><span class="dv-val" style="color:${d.status==='ok'?'':col}">${d.offline?'—':fmt(d.primary.value,d.primary.prec)}</span><span class="du">${d.primary.u}</span></div>
+  </div>`;
+}
+
+/* ---------- MODEL (tabla comparativa heatmap) ---------- */
+function renderModel(m){
+  renderNav();
+  const def=MODELS[m]; if(!def) return renderHome();
+  const fk=def.family;
+  setCrumbs([{t:'Panel principal',h:'#/'},{t:FAMILIES[fk].n,h:'#/family/'+fk},{t:m}]);
+  const list=DEVICES.filter(d=>d.model===m);
+  const sample=list[0];
+  const cols=sample.vars.filter(v=>!v.derived || true); // todas
+  view.innerHTML=`
+    <div class="sec-h"><h2 style="font-size:20px">${m}</h2><div class="ln"></div>
+      <span class="muted">${list.length} unidades idénticas</span></div>
+    <div class="panel" style="padding:13px 16px;margin-bottom:16px">
+      <div style="display:flex;gap:24px;flex-wrap:wrap;font-size:12px">
+        <div><span class="muted">Principio</span><br><b>${def.tech}</b></div>
+        <div><span class="muted">Rango de medición</span><br><b class="mono">${def.range}</b></div>
+        <div><span class="muted">Variables</span><br><b>${cols.filter(v=>v.kind==='proc').length} proceso · ${cols.filter(v=>v.kind==='diag').length} diagnóstico</b></div>
+      </div></div>
+    <p class="muted" style="font-size:11.5px;margin-bottom:10px">Celdas coloreadas por desviación respecto al rango normal de cada equipo. La fila <i>mediana de flota</i> permite detectar el outlier de un vistazo.</p>
+    <div class="tablewrap"><table class="cmp" id="cmp"></table></div>`;
+  const render=()=>{
+    const tb=document.getElementById('cmp');
+    const head=`<tr><th>Equipo<span class="u">zona</span></th>${cols.map(v=>`<th>${v.lbl}<span class="u">${v.u||'·'} ${v.kind==='diag'?'⚙':''}</span></th>`).join('')}<th>Estado</th></tr>`;
+    const rows=list.map(d=>{
+      const cells=cols.map(v=>{
+        const dv=d.vars.find(x=>x.k===v.k);
+        if(d.offline) return `<td><div class="cell heat-off">—</div></td>`;
+        const cls=dv.status==='ok'?'heat-ok':dv.status==='warn'?'heat-warn':dv.status==='fail'?'heat-fail':'heat-off';
+        const bar=dv.status!=='ok'?`<div class="bar" style="background:var(--${dv.status})"></div>`:'';
+        return `<td><div class="cell ${cls}">${fmt(dv.value,dv.prec)}${bar}</div></td>`;
+      }).join('');
+      return `<tr><td class="idc" data-dev="${d.id}">${d.id}<br><span class="muted" style="font-weight:400">${ZMAP[d.zone].n}</span></td>${cells}<td><div class="cell"><span class="glyph g-${d.status} ${d.status==='fail'?'blink':''}">${STG[d.status].g}</span></div></td></tr>`;
+    }).join('');
+    // mediana
+    const med=cols.map(v=>{const vals=list.filter(d=>!d.offline).map(d=>d.vars.find(x=>x.k===v.k).value).sort((a,b)=>a-b);
+      const m2=vals.length?vals[Math.floor(vals.length/2)]:NaN;return `<td><div class="cell">${fmt(m2,v.prec)}</div></td>`;}).join('');
+    tb.innerHTML=head+rows+`<tr class="median"><td class="idc">Mediana de flota</td>${med}<td></td></tr>`;
+    tb.querySelectorAll('[data-dev]').forEach(el=>el.onclick=()=>go('#/device/'+encodeURIComponent(el.getAttribute('data-dev'))+'/op'));
+  };
+  render(); bind(render);
+}
+
+/* ---------- ZONE ---------- */
+function renderZone(zid){
+  renderNav('zone-'+zid);
+  const z=ZMAP[zid]; if(!z) return renderHome();
+  setCrumbs([{t:'Panel principal',h:'#/'},{t:'Zona · '+z.n}]);
+  const list=DEVICES.filter(d=>d.zone===zid);
+  view.innerHTML=`
+    <div class="sec-h"><h2 style="font-size:20px">${z.n}</h2><div class="ln"></div>
+      <span class="muted">${z.stage} · ${list.length} transmisores · ~${z.temp}°C</span></div>
+    <div class="list-head"><span>Estado</span><span>Equipo</span><span>Variable principal</span><span>Valor</span><span>Familia</span></div>
+    <div class="panel" id="zlist" style="overflow:hidden"></div>`;
+  const render=()=>{
+    const el=document.getElementById('zlist');
+    const sorted=[...list].sort((a,b)=>RANK[b.status]-RANK[a.status]);
+    el.innerHTML=sorted.map(d=>`<div class="list-row" data-dev="${d.id}">
+      <span><span class="glyph g-${d.status} ${d.status==='fail'?'blink':''}">${STG[d.status].g}</span></span>
+      <span class="id">${d.id}</span>
+      <span class="zn">${d.primary.lbl}</span>
+      <span class="vv" style="color:${d.status==='ok'?'':`var(--${d.status})`}">${d.offline?'SIN SEÑAL':fmt(d.primary.value,d.primary.prec)+' '+d.primary.u}</span>
+      <span class="muted" style="font-size:11px">${FAMILIES[d.family].n}</span>
+    </div>`).join('');
+    el.querySelectorAll('[data-dev]').forEach(x=>x.onclick=()=>go('#/device/'+encodeURIComponent(x.getAttribute('data-dev'))+'/op'));
+  };
+  render(); bind(render);
+}
+
+/* ---------- STATE filter ---------- */
+function renderState(st){
+  renderNav();
+  const list=DEVICES.filter(d=>d.status===st);
+  setCrumbs([{t:'Panel principal',h:'#/'},{t:STG[st]?STG[st].t:st}]);
+  view.innerHTML=`<div class="sec-h"><h2 style="font-size:20px">Equipos · ${STG[st].t}</h2><div class="ln"></div>
+    <span class="muted">${list.length} de ${DEVICES.length}</span></div>
+    <div class="list-head"><span>Estado</span><span>Equipo</span><span>Detalle</span><span>Valor</span><span>Zona</span></div>
+    <div class="panel" id="slist" style="overflow:hidden"></div>`;
+  const render=()=>{
+    const cur=DEVICES.filter(d=>d.status===st);
+    const el=document.getElementById('slist');
+    if(!cur.length){el.innerHTML=`<div class="empty"><div class="ico">${STG[st].g}</div>Ningún equipo en estado «${STG[st].t}» ahora mismo.</div>`;return;}
+    el.innerHTML=cur.map(d=>{
+      const bad=d.offline?null:d.vars.filter(v=>v.status!=='ok').sort((a,b)=>RANK[b.status]-RANK[a.status])[0];
+      return `<div class="list-row" data-dev="${d.id}">
+        <span><span class="glyph g-${d.status} ${d.status==='fail'?'blink':''}">${STG[d.status].g}</span></span>
+        <span class="id">${d.id}</span>
+        <span class="zn">${d.offline?'No comunica':bad.lbl}</span>
+        <span class="vv" style="color:var(--${d.status})">${d.offline?'—':fmt(bad.value,bad.prec)+' '+bad.u}</span>
+        <span class="muted" style="font-size:11px">${ZMAP[d.zone].n}</span></div>`;
+    }).join('');
+    el.querySelectorAll('[data-dev]').forEach(x=>x.onclick=()=>go('#/device/'+encodeURIComponent(x.getAttribute('data-dev'))+'/op'));
+  };
+  render(); bind(render);
+}
+
+/* ---------- ALERTS ---------- */
+function renderAlerts(){
+  renderNav('alerts');
+  setCrumbs([{t:'Panel principal',h:'#/'},{t:'Alertas'}]);
+  view.innerHTML=`<div class="sec-h"><h2 style="font-size:20px">Alertas activas</h2><div class="ln"></div>
+    <span class="muted" id="acnt"></span></div>
+    <div class="panel"><div class="feed" id="afeed" style="max-height:none"></div></div>`;
+  const render=()=>{
+    const alerts=[];
+    for(const d of DEVICES){if(d.status==='ok')continue;
+      const bad=d.offline?null:d.vars.filter(v=>v.status!=='ok').sort((a,b)=>RANK[b.status]-RANK[a.status])[0];
+      alerts.push({d,bad,st:d.status});}
+    alerts.sort((a,b)=>RANK[b.st]-RANK[a.st]);
+    document.getElementById('acnt').textContent=`${alerts.length} activas`;
+    const feed=document.getElementById('afeed');
+    if(!alerts.length){feed.innerHTML=`<div class="empty"><div class="ico">✓</div>Sin alertas activas.</div>`;return;}
+    feed.innerHTML=alerts.map(({d,bad,st})=>{const z=ZMAP[d.zone];
+      return `<div class="alert" data-go="#/device/${encodeURIComponent(d.id)}/${bad&&bad.kind==='diag'?'diag':'op'}">
+        <div class="aL"><span class="glyph g-${st} ${st==='fail'?'blink':''}">${STG[st].g}</span><span class="stat-dot s-${st}"></span></div>
+        <div class="body"><div class="id">${d.id}</div>
+          <div class="desc">${d.offline?'No comunica con el bus de planta':bad.lbl+' fuera de rango'+(bad.status==='fail'?' duro':' normal')}</div>
+          <div class="zone">${z.n} · ${z.stage} · ${FAMILIES[d.family].n}</div></div>
+        <div class="aR"><div class="val" style="color:var(--${st})">${d.offline?'SIN DATOS':fmt(bad.value,bad.prec)+' '+bad.u}</div>
+          <div class="ago">${d.offline?'hace '+ago(d.lastSeen):'en vivo'}</div></div></div>`;}).join('');
+    feed.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>go(el.getAttribute('data-go')));
+  };
+  render(); bind(render);
+}
+
+/* ---------- DEVICE DETAIL ---------- */
+function renderDevice(id, tab){
+  renderNav();
+  const d=DMAP[id]; if(!d) return renderHome();
+  tab=tab||'op';
+  const fk=d.family;
+  setCrumbs([{t:'Panel principal',h:'#/'},{t:FAMILIES[fk].n,h:'#/family/'+fk},{t:d.model,h:'#/model/'+encodeURIComponent(d.model)},{t:'#'+d.num}]);
+  // siblings (mismo modelo) para ◀ ▶
+  const sibs=DEVICES.filter(x=>x.model===d.model);
+  const idx=sibs.findIndex(x=>x.id===d.id);
+  const prev=sibs[(idx-1+sibs.length)%sibs.length], next=sibs[(idx+1)%sibs.length];
+  const z=ZMAP[d.zone];
+  const procVars=d.vars.filter(v=>v.kind==='proc');
+  const diagVars=d.vars.filter(v=>v.kind==='diag');
+  const diagBad=diagVars.filter(v=>v.status!=='ok').length;
+
+  view.innerHTML=`
+    <div class="dev-head">
+      <div class="hL"><div class="did">${d.id}</div>
+        <div class="hsub"><span><span class="b">Modelo:</span> ${d.model}</span>
+          <span><span class="b">Zona:</span> ${z.n} · ${z.stage}</span>
+          <span><span class="b">Principio:</span> ${d.tech}</span></div></div>
+      <div class="hMain"><div class="pl">${d.primary.lbl}</div>
+        <div class="pv"><span id="hpv" style="color:${d.status==='ok'?'var(--ink)':'var(--'+d.status+')'}">${d.offline?'—':fmt(d.primary.value,d.primary.prec)}</span><span class="pu">${d.primary.u}</span></div>
+        <div class="sp">${d.primary.sp!=null?`setpoint ${fmt(d.primary.sp,d.primary.prec)} ${d.primary.u}`:''}</div></div>
+      <div class="hR">
+        <div id="hstatus"></div>
+        <div class="navbtns"><a data-go="#/device/${encodeURIComponent(prev.id)}/${tab}">◀ ${prev.num}</a>
+          <a data-go="#/device/${encodeURIComponent(next.id)}/${tab}">${next.num} ▶</a></div>
+        <div class="muted" style="font-size:10.5px" id="hseen"></div>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab ${tab==='op'?'on':''}" data-go="#/device/${encodeURIComponent(id)}/op">◷ Operación</div>
+      <div class="tab ${tab==='diag'?'on':''}" data-go="#/device/${encodeURIComponent(id)}/diag">⚙ Diagnóstico ${diagBad?`<span class="badge">${diagBad}</span>`:''}</div>
+      <div class="tab ${tab==='hist'?'on':''}" data-go="#/device/${encodeURIComponent(id)}/hist">≣ Historial</div>
+    </div>
+    <div id="tabcontent"></div>`;
+  view.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>go(el.getAttribute('data-go')));
+
+  const updHead=()=>{
+    document.getElementById('hpv').textContent=d.offline?'—':fmt(d.primary.value,d.primary.prec);
+    document.getElementById('hpv').style.color=d.status==='ok'?'var(--ink)':`var(--${d.status})`;
+    document.getElementById('hstatus').innerHTML=`<span class="pill ${STG[d.status].c}">${STG[d.status].g} ${STG[d.status].t}</span>`;
+    document.getElementById('hseen').textContent=d.offline?`sin datos hace ${ago(d.lastSeen)}`:'actualizado en vivo · 1 Hz';
+  };
+  updHead(); bind(updHead);
+
+  const tc=document.getElementById('tabcontent');
+  if(tab==='op') deviceVarsTab(d,tc,procVars,'op');
+  else if(tab==='diag') deviceVarsTab(d,tc,diagVars,'diag');
+  else deviceHistTab(d,tc);
+}
+
+function vcardHTML(v,d){
+  const col=v.status==='ok'?'var(--accent)':`var(--${v.status})`;
+  const range=v.n?`norm. ${fmt(v.n[0],v.prec)}–${fmt(v.n[1],v.prec)} ${v.u}`:(v.counter?`intervalo mant. ${v.w?fmt(v.w[1],0):'—'} ${v.u}`:'sin umbral');
+  return `<div class="vcard" data-vk="${v.k}">
+    <div class="edge" style="background:${v.status==='ok'?'var(--line2)':`var(--${v.status})`}"></div>
+    <div class="vl"><span class="stat-dot s-${v.status}"></span>${v.lbl}${v.seed?'':''}</div>
+    <div class="vv"><span class="vv-val" style="color:${v.status==='ok'?'var(--ink)':col}">${d.offline?'—':fmt(v.value,v.prec)}</span><span class="vu">${v.u}</span></div>
+    <div class="vr">${range}${v.sp!=null&&!v.counter?` · sp ${fmt(v.sp,v.prec)}`:''}</div>
+    <div class="vspark vsk-${v.k}">${spark(v.hist,{color:col,w:200,h:34,pts:80})}</div>
+  </div>`;
+}
+function deviceVarsTab(d,tc,vars,which){
+  if(d.offline){
+    tc.innerHTML=`<div class="empty"><div class="ico">◌</div><b>Transmisor sin señal</b><br>
+      No se recibe telemetría desde hace ${ago(d.lastSeen)}. Último dato en caché.<br>
+      <span class="muted">Verificar alimentación, bus de campo (4-20 mA / HART) y conexión CPM.</span></div>`;
+    bind(()=>{const e=tc.querySelector('b+br');});return;
+  }
+  const note = which==='op'
+    ? 'Variables de proceso — qué está midiendo el transmisor en la línea.'
+    : 'Variables de diagnóstico del instrumento — estado de salud del equipo (no del proceso).';
+  // selección de series para el gráfico
+  let sel=[vars[0].k];
+  tc.innerHTML=`
+    <p class="muted" style="font-size:11.5px;margin-bottom:12px">${note}</p>
+    <div class="var-grid" id="vgrid">${vars.map(v=>vcardHTML(v,d)).join('')}</div>
+    <div class="panel chart-panel">
+      <div class="chart-toolbar">
+        <span class="muted" style="font-size:11px">SERIES:</span>
+        <div class="vsel" id="vsel">${vars.map(v=>`<span class="vchip ${v.k===sel[0]?'on':''}" data-vk="${v.k}">${v.lbl}</span>`).join('')}</div>
+        <div class="twin" id="twin">
+          ${[['60','1 min'],['120','2 min'],['240','4 min']].map(([p,l],i)=>`<span class="t ${i===1?'on':''}" data-pts="${p}">${l}</span>`).join('')}
+        </div>
+      </div>
+      <div class="chartbox" id="chartbox"></div>
+    </div>`;
+  // cards click -> seleccionar en gráfico
+  let pts=120;
+  const palette=['#16e0b0','#0bb6e8','#ffb454','#ff6b9d','#9d7bff','#2ecc71'];
+  const drawChart=()=>{
+    const series=sel.map((k,i)=>{const v=d.vars.find(x=>x.k===k);
+      return {hist:v.hist,color:palette[i%palette.length],n:v.n,w:v.w,sp:sel.length===1?v.sp:null,prec:v.prec,u:v.u,label:v.lbl};});
+    document.getElementById('chartbox').innerHTML=lineChart(series,{pts,h:280});
+  };
+  const refreshSel=()=>{tc.querySelectorAll('#vsel .vchip').forEach(c=>c.classList.toggle('on',sel.includes(c.getAttribute('data-vk'))));};
+  tc.querySelectorAll('#vsel .vchip').forEach(c=>c.onclick=()=>{
+    const k=c.getAttribute('data-vk');
+    if(sel.includes(k)){if(sel.length>1)sel=sel.filter(x=>x!==k);}
+    else{if(sel.length>=4)sel.shift();sel.push(k);} refreshSel();drawChart();});
+  tc.querySelectorAll('#twin .t').forEach(t=>t.onclick=()=>{pts=+t.getAttribute('data-pts');
+    tc.querySelectorAll('#twin .t').forEach(x=>x.classList.toggle('on',x===t));drawChart();});
+  drawChart();
+  bind(()=>{
+    // refrescar cards
+    vars.forEach(v=>{
+      const card=tc.querySelector(`.vcard[data-vk="${v.k}"]`); if(!card)return;
+      const val=card.querySelector('.vv-val'); val.textContent=fmt(v.value,v.prec);
+      val.style.color=v.status==='ok'?'var(--ink)':`var(--${v.status})`;
+      card.querySelector('.stat-dot').className='stat-dot s-'+v.status;
+      card.querySelector('.edge').style.background=v.status==='ok'?'var(--line2)':`var(--${v.status})`;
+      const sk=card.querySelector('.vspark'); sk.innerHTML=spark(v.hist,{color:v.status==='ok'?'var(--accent)':`var(--${v.status})`,w:200,h:34,pts:80});
+    });
+    drawChart();
+  });
+}
+function deviceHistTab(d,tc){
+  const rows=d.events.length?d.events.map(e=>`<tr>
+    <td class="tt">T-${T-e.t}s</td>
+    <td class="ts"><span class="glyph g-${e.st}">${STG[e.st].g}</span></td>
+    <td>${e.txt}</td></tr>`).join('')
+    : `<tr><td colspan="3" class="empty" style="padding:24px">Sin eventos registrados en esta sesión.</td></tr>`;
+  tc.innerHTML=`
+    <div class="grid-2">
+      <div class="panel"><div class="phead"><h3>Registro de eventos</h3><span class="tag">sesión actual</span></div>
+        <table class="logtable">${rows}</table></div>
+      <div class="panel"><div class="phead"><h3>Ficha del instrumento</h3></div>
+        <table class="logtable" style="font-size:12px">
+          <tr><td class="muted" style="width:160px">Tag / ID</td><td class="mono">${d.id}</td></tr>
+          <tr><td class="muted">Modelo</td><td>${d.model}</td></tr>
+          <tr><td class="muted">Familia</td><td>${FAMILIES[d.family].n}</td></tr>
+          <tr><td class="muted">Principio</td><td>${d.tech}</td></tr>
+          <tr><td class="muted">Rango medición</td><td class="mono">${d.range}</td></tr>
+          <tr><td class="muted">Zona / etapa</td><td>${ZMAP[d.zone].n} · ${ZMAP[d.zone].stage}</td></tr>
+          <tr><td class="muted">Temp. proceso ref.</td><td class="mono">~${ZMAP[d.zone].temp} °C</td></tr>
+          <tr><td class="muted">Variables proceso</td><td>${d.vars.filter(v=>v.kind==='proc').map(v=>v.lbl).join(', ')}</td></tr>
+          <tr><td class="muted">Variables diagnóstico</td><td>${d.vars.filter(v=>v.kind==='diag').map(v=>v.lbl).join(', ')}</td></tr>
+          <tr><td class="muted">Comunicación</td><td class="mono">4-20 mA · HART · CPM</td></tr>
+        </table></div>
+    </div>`;
+}
+
+/* ============================================================
+   Búsqueda global
+   ============================================================ */
+const searchEl=document.getElementById('search');
+const sresults=document.getElementById('sresults');
+let selIdx=-1, curResults=[];
+function doSearch(q){
+  q=q.trim().toLowerCase();
+  if(!q){sresults.style.display='none';return;}
+  const res=[];
+  for(const d of DEVICES){
+    const hay=`${d.id} ${d.model} ${ZMAP[d.zone].n} ${FAMILIES[d.family].n} ${d.tech}`.toLowerCase();
+    if(hay.includes(q)) res.push(d);
+    if(res.length>=12) break;
+  }
+  curResults=res; selIdx=-1;
+  if(!res.length){sresults.innerHTML=`<div class="r"><span class="muted">Sin resultados para “${q}”</span></div>`;sresults.style.display='block';return;}
+  sresults.innerHTML=res.map((d,i)=>`<div class="r" data-dev="${d.id}" data-i="${i}">
+    <span class="glyph g-${d.status}">${STG[d.status].g}</span>
+    <span class="id">${d.id}</span>
+    <span class="meta">${d.model} · ${ZMAP[d.zone].n}</span></div>`).join('');
+  sresults.style.display='block';
+  sresults.querySelectorAll('[data-dev]').forEach(el=>el.onclick=()=>{go('#/device/'+encodeURIComponent(el.getAttribute('data-dev'))+'/op');closeSearch();});
+}
+function closeSearch(){sresults.style.display='none';searchEl.blur();}
+searchEl.addEventListener('input',e=>doSearch(e.target.value));
+searchEl.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeSearch();searchEl.value='';return;}
+  if(!curResults.length)return;
+  if(e.key==='ArrowDown'){e.preventDefault();selIdx=Math.min(selIdx+1,curResults.length-1);}
+  else if(e.key==='ArrowUp'){e.preventDefault();selIdx=Math.max(selIdx-1,0);}
+  else if(e.key==='Enter'){if(curResults[selIdx>=0?selIdx:0]){go('#/device/'+encodeURIComponent(curResults[selIdx>=0?selIdx:0].id)+'/op');searchEl.value='';closeSearch();}return;}
+  sresults.querySelectorAll('.r').forEach((el,i)=>el.classList.toggle('sel',i===selIdx));
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&document.activeElement!==searchEl){e.preventDefault();searchEl.focus();}
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))closeSearch();});
+
+/* ============================================================
+   Reloj + loop principal
+   ============================================================ */
+function updClock(){const d=new Date();
+  document.getElementById('clock').textContent=d.toLocaleTimeString('es-CL',{hour12:false});}
+window.addEventListener('hashchange',route);
+
+let startMs=Date.now();
+function loop(){
+  tick();
+  BINDINGS.forEach(fn=>{try{fn();}catch(err){}});
+  updClock();
+}
+route();
+setInterval(loop,1000);
+updClock();
+</script>
+</body>
+</html>
